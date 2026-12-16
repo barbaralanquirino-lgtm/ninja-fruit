@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Ninja - Aula 12</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- Tela Inicial -->
+    <div id="start-screen" class="screen active">
+        <div class="menu-card start-card">
+            <div class="title-badge">DOJO ARCADE</div>
+            <h1 class="game-title">🍉 Fruit Ninja</h1>
+            <p class="instructions">
+                Deslize para cortar as frutas no ar!
+            </p>
+            <div class="tips-grid">
+                <div class="tip-chip">❤️ 3 Vidas</div>
+                <div class="tip-chip">⚡ Combo 3+ = Power-up</div>
+                <div class="tip-chip">👑 Boss após 15 pts</div>
+                <div class="tip-chip">💣 Evite bombas</div>
+            </div>
+            <div class="stats-row">
+                <div class="stat-box">
+                    <span class="stat-box-label">🏆 Recorde</span>
+                    <strong id="start-highscore" class="stat-box-value">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-box-label">🪙 Moedas</span>
+                    <strong id="start-coins" class="stat-box-value">0</strong>
+                </div>
+            </div>
+            <div class="mode-selector">
+                <span class="mode-label">Modo de Controle</span>
+                <div class="mode-buttons">
+                    <button id="mode-mouse-btn" class="mode-btn active" data-mode="mouse">🖱️ Mouse / Toque</button>
+                    <button id="mode-camera-btn" class="mode-btn" data-mode="camera">📷 Câmera (Mão)</button>
+                </div>
+                <div id="camera-settings" class="camera-settings hidden">
+                    <div class="sensitivity-header">
+                        <label for="sensitivity-slider">Sensibilidade do Indicador</label>
+                        <strong id="sensitivity-value">1.0x</strong>
+                    </div>
+                    <input id="sensitivity-slider" type="range" min="1.0" max="3.0" step="0.1" value="1.0">
+                </div>
+                <p id="camera-status" class="camera-status hidden"></p>
+            </div>
+            <div class="menu-actions">
+                <button id="play-btn" class="btn-primary">▶ Jogar</button>
+                <button id="shop-btn" class="btn-secondary">🛒 Lojinha</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela da Lojinha -->
+    <div id="shop-screen" class="screen">
+        <div class="menu-card shop-card">
+            <div class="shop-header">
+                <h2 class="shop-title">🛒 Lojinha</h2>
+                <div class="coins-pill">🪙 <strong id="shop-coins">0</strong></div>
+            </div>
+            <div class="shop-tabs">
+                <button class="shop-tab active" data-category="backgrounds">Fundos</button>
+                <button class="shop-tab" data-category="fruits">Frutas</button>
+                <button class="shop-tab" data-category="blades">Lâminas</button>
+            </div>
+            <div id="shop-items" class="shop-items"></div>
+            <button id="shop-back-btn" class="btn-secondary">Voltar</button>
+        </div>
+    </div>
+
+    <!-- Tela de Jogo -->
+    <div id="game-screen" class="screen">
+        <header class="hud">
+            <div class="hud-group">
+                <div class="hud-item hud-score">
+                    <span class="hud-label">Placar</span>
+                    <span id="score-value" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Recorde</span>
+                    <span id="hud-highscore" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Moedas</span>
+                    <span id="hud-coins" class="hud-value">🪙 0</span>
+                </div>
+            </div>
+            <div class="hud-item hud-lives">
+                <span class="hud-label">Vidas</span>
+                <span id="lives-value" class="hud-value">❤️❤️❤️</span>
+            </div>
+        </header>
+        <div id="powerups-bar" class="powerups-bar"></div>
+        <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- Câmera e feedback de gestos (modo Visão Computacional) -->
+    <video id="webcam-video" playsinline muted class="webcam-bg hidden"></video>
+    <div id="webcam-hud" class="webcam-hud hidden">
+        <canvas id="webcam-preview" width="160" height="120"></canvas>
+        <div id="gesture-badge" class="gesture-badge">🔍 Procurando mão...</div>
+    </div>
+
+    <!-- Tela de Game Over -->
+    <div id="game-over-screen" class="screen overlay">
+        <div class="menu-card gameover-card">
+            <div class="title-badge danger">FIM DE JOGO</div>
+            <h2 class="game-over-title">Game Over!</h2>
+            <div class="final-score-box">
+                <span class="final-score-label">Placar Final</span>
+                <strong id="final-score" class="final-score-number">0</strong>
+                <span id="new-record-tag" class="new-record hidden">✨ Novo Recorde!</span>
+            </div>
+            <div class="stats-row">
+                <div class="stat-box">
+                    <span class="stat-box-label">🏆 Melhor</span>
+                    <strong id="gameover-highscore" class="stat-box-value">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-box-label">🪙 Moedas</span>
+                    <strong id="gameover-coins" class="stat-box-value">0</strong>
+                </div>
+            </div>
+            <div class="mode-selector">
+                <span class="mode-label">Modo de Controle</span>
+                <div class="mode-buttons">
+                    <button id="mode-mouse-btn" class="mode-btn active" data-mode="mouse">🖱️ Mouse / Toque</button>
+                    <button id="mode-camera-btn" class="mode-btn" data-mode="camera">📷 Câmera (Mão)</button>
+                </div>
+                <div id="camera-settings" class="camera-settings hidden">
+                    <div class="sensitivity-header">
+                        <label for="sensitivity-slider">Sensibilidade do Indicador</label>
+                        <strong id="sensitivity-value">1.0x</strong>
+                    </div>
+                    <input id="sensitivity-slider" type="range" min="1.0" max="3.0" step="0.1" value="1.0">
+                </div>
+                <p id="camera-status" class="camera-status hidden"></p>
+            </div>
+            <div class="menu-actions">
+                <button id="restart-btn" class="btn-primary">↻ Jogar Novamente</button>
+                <div class="menu-actions-row">
+                    <button id="gameover-shop-btn" class="btn-secondary">🛒 Lojinha</button>
+                    <button id="menu-btn" class="btn-secondary">🏠 Início</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
